@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>トリリンガルへの道</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c24;
+      --card-2: #202632;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #f59e0b;
+      --accent-2: #34d399;
+      --danger: #f87171;
+      --border: #2c3444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+    .progress-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .bar {
+      height: 8px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .phrase-box {
+      background: var(--card-2);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .phrase {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .tap-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .reveal {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .reveal.show {
+      display: block;
+    }
+    .reading { color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+    .meaning { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+    .reply-box {
+      background: #131720;
+      border-left: 3px solid var(--accent-2);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 0.92rem;
+    }
+    .srs-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .srs-btn.again { border-color: var(--danger); }
+    .srs-btn.hard { border-color: var(--accent); }
+    .srs-btn.good { border-color: var(--accent-2); }
+    .add-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .add-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>トリリンガルへの道</h1>
+      <div class="badges">
+        <div class="badge" id="streakBadge">🔥 0日</div>
+        <div class="badge" id="dueBadge">復習 0</div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>今日の目標（30分）</span>
+        <span id="timerText">0:00 / 30:00</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="timerBar"></div></div>
+    </div>
+
+    <div class="controls">
+      <button id="langIt" class="active" onclick="setLang('it')">🇮🇹 イタリア語</button>
+      <button id="langEn" onclick="setLang('en')">🇬🇧 英語</button>
+      <button id="catAll" class="active" onclick="setCat('all')">すべて</button>
+      <button id="catChat" onclick="setCat('chat')">💬 会話・返事</button>
+      <button id="catKitchen" onclick="setCat('kitchen')">🍳 厨房・接客</button>
+    </div>
+
+    <div class="card" id="studyCard"></div>
+
+    <div class="add-panel">
+      <strong>＋ フレーズを追加</strong>
+      <div class="add-grid">
+        <select id="newCat">
+          <option value="chat">会話・返事</option>
+          <option value="kitchen">厨房・接客</option>
+          <option value="life">日常・雑談</option>
+        </select>
+        <input id="newPhrase" placeholder="相手の一言・フレーズ（例：Prendiamo un caffè?）" />
+        <input id="newReading" placeholder="読み方（任意）" />
+        <input id="newMeaning" placeholder="意味（例：カフェ行こうか？）" />
+        <input id="newReply" placeholder="リアルな返事（任意：例：Sì dai, volentieri!）" />
+        <button class="active" onclick="addCard()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NEW_KEY = "trilingua_道_v1_2";
+    const OLD_KEY = "yatai_lingua_v1_data";
+    const DAY_MS = 86400000;
+
+    const SEED = [
+      { id: "it-1", lang: "it", cat: "chat", phrase: "Prendiamo un caffè?", reading: "プレンディアーモ・ウン・カフェ", meaning: "カフェ行こうか？", reply: "OK: Sì dai, volentieri! / 今無理: Scusa, ora sono di corsa / 別日: Magari domani!" },
+      { id: "it-2", lang: "it", cat: "chat", phrase: "Ci sei stasera?", reading: "チ・セイ・スタセラ", meaning: "今夜ヒマ？", reply: "OK: Ci sono! / 微妙: Non so ancora, ti scrivo." },
+      { id: "it-3", lang: "it", cat: "kitchen", phrase: "Un tavolo da due, pronto.", reading: "ウン・タヴォロ・ダ・ドゥエ・プロント", meaning: "2名席、できたよ。", reply: "Perfetto, arrivo!（完璧、今行く！）" },
+      { id: "it-4", lang: "it", cat: "kitchen", phrase: "Attenzione, scotta!", reading: "アッテンシオーネ・スコッタ", meaning: "熱いよ、気をつけて！", reply: "Grazie, capito!（ありがとう、了解！）" },
+      { id: "en-1", lang: "en", cat: "chat", phrase: "Wanna grab a coffee?", reading: "ワナ・グラブ・ア・コーヒー", meaning: "サクッとコーヒー行く？", reply: "OK: Sounds good! / 今無理: Rain check? / 軽く: Down for a quick one." },
+      { id: "en-2", lang: "en", cat: "kitchen", phrase: "Behind you, hot pan.", reading: "ビハインド・ユー・ホット・パン", meaning: "後ろ通るよ、フライパン熱い。", reply: "Heard!（了解！）" },
+      { id: "en-3", lang: "en", cat: "kitchen", phrase: "Any allergies at this table?", reading: "エニー・アラージーズ・アット・ディス・タブル", meaning: "このテーブル、アレルギーある？", reply: "No allergies on this ticket. / Nut allergy." }
+    ];
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      let raw = localStorage.getItem(NEW_KEY);
+      if (!raw && localStorage.getItem(OLD_KEY)) {
+        raw = localStorage.getItem(OLD_KEY);
+        localStorage.setItem(NEW_KEY, raw);
+      }
+      if (raw) {
+        try { return JSON.parse(raw); } catch (e) {}
+      }
+      return {
+        cards: SEED.map(c => ({ ...c, due: 0, interval: 0 })),
+        streak: 1,
+        lastDay: todayStr(),
+        secondsToday: 0
+      };
+    }
+
+    let state = loadState();
+    let lang = "it";
+    let cat = "all";
+    let revealed = false;
+    let currentId = null;
+
+    function saveState() {
+      localStorage.setItem(NEW_KEY, JSON.stringify(state));
+    }
+
+    function setLang(l) {
+      lang = l;
+      document.getElementById("langIt").classList.toggle("active", l === "it");
+      document.getElementById("langEn").classList.toggle("active", l === "en");
+      revealed = false;
+      currentId = null;
+      render();
+    }
+
+    function setCat(c) {
+      cat = c;
+      ["all", "chat", "kitchen"].forEach(k => {
+        document.getElementById("cat" + k[0].toUpperCase() + k.slice(1)).classList.toggle("active", k === c);
+      });
+      revealed = false;
+      currentId = null;
+      render();
+    }
+
+    function speak(text, l) {
+      if (!("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = l === "it" ? "it-IT" : "en-US";
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    function getPool() {
+      const now = Date.now();
+      let pool = state.cards.filter(c => c.lang === lang && (cat === "all" || c.cat === cat));
+      const due = pool.filter(c => (c.due || 0) <= now);
+      return due.length ? due : pool;
+    }
+
+    function toggleReveal() {
+      revealed = !revealed;
+      renderCard();
+    }
+
+    function review(grade) {
+      const card = state.cards.find(c => c.id === currentId);
+      if (!card) return;
+      const now = Date.now();
+      if (grade === "again") {
+        card.interval = 0;
+        card.due = now + 5 * 60 * 1000;
+      } else if (grade === "hard") {
+        card.interval = 1;
+        card.due = now + 12 * 3600 * 1000;
+      } else {
+        card.interval = card.interval ? Math.round(card.interval * 2.2) : 2;
+        card.due = now + card.interval * DAY_MS;
+      }
+      if (state.lastDay !== todayStr()) {
+        state.streak = (state.streak || 0) + 1;
+        state.lastDay = todayStr();
+        state.secondsToday = 0;
+      }
+      revealed = false;
+      currentId = null;
+      saveState();
+      render();
+    }
+
+    function addCard() {
+      const phrase = document.getElementById("newPhrase").value.trim();
+      const meaning = document.getElementById("newMeaning").value.trim();
+      if (!phrase || !meaning) return;
+      state.cards.unshift({
+        id: "custom-" + Date.now(),
+        lang,
+        cat: document.getElementById("newCat").value,
+        phrase,
+        reading: document.getElementById("newReading").value.trim(),
+        meaning,
+        reply: document.getElementById("newReply").value.trim(),
+        due: 0,
+        interval: 0
+      });
+      ["newPhrase", "newReading", "newMeaning", "newReply"].forEach(id => document.getElementById(id).value = "");
+      saveState();
+      render();
+    }
+
+    function renderCard() {
+      const pool = getPool();
+      const el = document.getElementById("studyCard");
+      if (!pool.length) {
+        el.innerHTML = '<div class="empty">この条件のフレーズはまだないよ。下から追加してみよう！</div>';
+        return;
+      }
+      const card = pool.find(c => c.id === currentId) || pool[0];
+      currentId = card.id;
+      el.innerHTML = `
+        <div class="meta">
+          <span>${card.cat === "chat" ? "💬 会話・返事" : card.cat === "kitchen" ? "🍳 厨房・接客" : "🌿 日常・雑談"}</span>
+          <button onclick="speak('${card.phrase.replace(/'/g, "\\'")}', '${card.lang}')">🔊 発音</button>
+        </div>
+        <div class="phrase-box" onclick="toggleReveal()">
+          <div class="phrase">${card.phrase}</div>
+          <div class="tap-hint">${revealed ? "タップで隠す" : "タップで読み方・意味・返事を表示"}</div>
+          <div class="reveal ${revealed ? "show" : ""}">
+            ${card.reading ? `<div class="reading">${card.reading}</div>` : ""}
+            <div class="meaning">${card.meaning}</div>
+            ${card.reply ? `<div class="reply-box"><strong>現地の返事例：</strong><br>${card.reply}</div>` : ""}
+          </div>
+        </div>
+        <div class="srs-row">
+          <button class="srs-btn again" onclick="review('again')">忘れた</button>
+          <button class="srs-btn hard" onclick="review('hard')">怪しい</button>
+          <button class="srs-btn good" onclick="review('good')">バッチリ</button>
+        </div>
+      `;
+    }
+
+    function render() {
+      const now = Date.now();
+      const dueCount = state.cards.filter(c => (c.due || 0) <= now).length;
+      document.getElementById("streakBadge").textContent = `🔥 ${state.streak || 0}日`;
+      document.getElementById("dueBadge").textContent = `復習 ${dueCount}`;
+      const sec = state.secondsToday || 0;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      document.getElementById("timerText").textContent = `${m}:${String(s).padStart(2, "0")} / 30:00`;
+      document.getElementById("timerBar").style.width = Math.min(100, (sec / 1800) * 100) + "%";
+      renderCard();
+    }
+
+    setInterval(() => {
+      if (document.visibilityState === "visible") {
+        if (state.lastDay !== todayStr()) {
+          state.lastDay = todayStr();
+          state.secondsToday = 0;
+        }
+        state.secondsToday = (state.secondsToday || 0) + 1;
+        saveState();
+        const sec = state.secondsToday;
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        document.getElementById("timerText").textContent = `${m}:${String(s).padStart(2, "0")} / 30:00`;
+        document.getElementById("timerBar").style.width = Math.min(100, (sec / 1800) * 100) + "%";
+      }
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>
